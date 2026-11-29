@@ -58,6 +58,19 @@ public:
         bool operator!=(const QuestVM& o) const { return !(*this == o); }
     };
 
+    /// A daily quest held ( CDailyQuests ), listed under the regular quests.
+    struct DailyVM {
+        int key; ///< board * 16 + slot
+        Rml::String name;
+        bool ready; ///< objective met: turn it in
+        bool selected;
+
+        bool operator==(const DailyVM& o) const {
+            return key == o.key && name == o.name && ready == o.ready && selected == o.selected;
+        }
+        bool operator!=(const DailyVM& o) const { return !(*this == o); }
+    };
+
     struct ItemVM {
         int index; ///< quest item slot ( 0 .. QUEST_ITEM_PER_QUEST - 1 )
         bool filled;
@@ -87,9 +100,13 @@ private:
 
     /// The selected quest, by id: a slot can be reused by another quest.
     int m_iSelectedID;
+    /// Or a daily quest is selected ( board * 16 + slot ), -1 none.
+    int m_iSelectedDaily;
+    void SampleDaily(); ///< the daily list; the selection's detail when it is one
 
     /// --- bound to quests.rml -----------------------------------------------
     std::vector<QuestVM> m_Quests;
+    std::vector<DailyVM> m_Daily;
     int m_iQuestCount;
     int m_iQuestMax;
     bool m_bHasSelection;

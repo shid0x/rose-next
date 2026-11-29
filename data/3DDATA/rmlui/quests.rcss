@@ -34,6 +34,11 @@
     line-height: 14dp;
 }
 .bang { font-weight: bold; color: #ffd060; }
+.dhead {
+    margin: 6dp 4dp 2dp 4dp;
+    font-size: 9dp;
+    font-weight: bold;
+}
 
 .qrow {
     display: flex;

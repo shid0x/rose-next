@@ -9,6 +9,7 @@
 #include "GS_SocketLSV.h"
 #include "GS_ThreadSQL.h"
 #include "catacombs.h"
+#include "daily_board.h"
 #include "LIB_gsMAIN.h"
 #include "ZoneLIST.h"
 #include "classTIME.h"
@@ -429,6 +430,45 @@ GS_CThreadSQL::Run_CatacombSaves() {
     }
 }
 
+/// Any thread (CDailyBoard, under its mutex).
+void
+GS_CThreadSQL::Add_DailySave(DWORD dwDBID, int iDay, int iBoard, int iSlot, int iState, int iProgress, const std::string& strID) {
+    {
+        std::lock_guard<std::mutex> lock(m_csCatacomb);
+        m_DailySaves.push_back({dwDBID, iDay, iBoard, iSlot, iState, iProgress, strID});
+    }
+    this->Set_EVENT();
+}
+
+/// The SQL thread. A failure is logged and dropped, as for the catacombs: the game server
+/// holds the record in memory. The usual cause is a database without migration 0007.
+void
+GS_CThreadSQL::Run_DailySaves() {
+    std::vector<tagDailySave> saves;
+    {
+        std::lock_guard<std::mutex> lock(m_csCatacomb);
+        saves.swap(m_DailySaves);
+    }
+    for (const tagDailySave& s: saves) {
+        QueryResult res = this->db.query(
+            "INSERT INTO daily_quest (character_id, board, slot, day, state, progress, template) "
+            "VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (character_id, board, slot) DO UPDATE SET "
+            "day=EXCLUDED.day, state=EXCLUDED.state, progress=EXCLUDED.progress, template=EXCLUDED.template",
+            {std::to_string(s.m_dwDBID),
+                std::to_string(s.m_iBoard),
+                std::to_string(s.m_iSlot),
+                std::to_string(s.m_iDay),
+                std::to_string(s.m_iState),
+                std::to_string(s.m_iProgress),
+                s.m_strID});
+        if (!res.is_ok()) {
+            LOG_ERROR("[daily] could not save a quest of character {} (is migration 0007 applied?): {}",
+                s.m_dwDBID,
+                res.error_message());
+        }
+    }
+}
+
 void
 GS_CThreadSQL::Execute() {
     //	this->SetPriority( THREAD_PRIORITY_ABOVE_NORMAL );	// Priority 1 point above the priority
@@ -454,12 +494,14 @@ GS_CThreadSQL::Execute() {
             this->m_csUserLIST.Unlock();
             if (iCnt1 <= 0 && iCnt2 <= 0) {
                 this->Run_CatacombSaves();
+                this->Run_DailySaves();
                 m_bWaiting = true;
                 break;
             }
         }
 
         this->Run_CatacombSaves();
+        this->Run_DailySaves();
 
         this->m_CS.Lock();
         m_RunPACKET.AppendNodeList(&m_AddPACKET);
@@ -650,6 +692,27 @@ GS_CThreadSQL::Proc_cli_SELECT_CHAR(tagQueryDATA* pSqlPACKET) {
             CCatacombs::Instance().OnLoaded((unsigned long)char_res.get_int32(0, COL_ID),
                 bHas ? cat_res.get_int32(0, 0) : -1,
                 bHas ? cat_res.get_int32(0, 1) : -1);
+        }
+    }
+
+    // The daily quest boards' records, their own query for the same reason.
+    {
+        QueryResult daily_res = this->db.query(
+            "SELECT day, board, slot, state, progress, template FROM daily_quest WHERE character_id = $1",
+            {char_res.get_string(0, COL_ID)});
+        if (daily_res.is_ok()) {
+            std::vector<CDailyBoard::LoadedRow> rows;
+            for (size_t r = 0; r < (size_t)daily_res.row_count; r++) {
+                CDailyBoard::LoadedRow row;
+                row.day = daily_res.get_int32(r, 0);
+                row.board = daily_res.get_int32(r, 1);
+                row.slot = daily_res.get_int32(r, 2);
+                row.state = daily_res.get_int32(r, 3);
+                row.progress = daily_res.get_int32(r, 4);
+                row.id = daily_res.get_string(r, 5);
+                rows.push_back(row);
+            }
+            CDailyBoard::Instance().OnLoaded((unsigned long)char_res.get_int32(0, COL_ID), rows);
         }
     }
 

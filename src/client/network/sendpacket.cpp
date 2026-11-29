@@ -503,6 +503,25 @@ CSendPACKET::Send_cli_SUMMON_CONTROL_MOVE(D3DVECTOR& PosTO) {
 }
 
 //-------------------------------------------------------------------------------------------------
+/// The daily quest boards (CDailyQuests): open a board, accept, turn in, abandon.
+void
+CSendPACKET::Send_cli_DAILY_QUEST(int iAction, int iClientNpc, int iBoard, int iSlot) {
+#ifndef __VIRTUAL_SERVER
+    if (g_pNet->m_bWarping)
+        return;
+
+    m_pSendPacket->m_HEADER.m_wType = CLI_DAILY_QUEST;
+    m_pSendPacket->m_HEADER.m_nSize = sizeof(cli_DAILY_QUEST);
+    m_pSendPacket->m_cli_DAILY_QUEST.m_btAction = (BYTE)iAction;
+    m_pSendPacket->m_cli_DAILY_QUEST.m_wNpcIDX = iClientNpc ? g_pObjMGR->Get_ServerObjectIndex(iClientNpc) : 0;
+    m_pSendPacket->m_cli_DAILY_QUEST.m_btBoard = (BYTE)iBoard;
+    m_pSendPacket->m_cli_DAILY_QUEST.m_btSlot = (BYTE)iSlot;
+
+    this->Send_PACKET(m_pSendPacket);
+#endif
+}
+
+//-------------------------------------------------------------------------------------------------
 /// CTRL+click : order all of the player's summons to attack a target.
 void
 CSendPACKET::Send_cli_SUMMON_CONTROL_ATTACK(int iClientTarget) {

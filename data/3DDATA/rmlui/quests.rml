@@ -25,7 +25,7 @@
         <div class="columns">
             <!-- The quests you carry. -->
             <div class="list ui-well">
-                <div class="empty ui-muted" data-if="quests.size == 0">No active quests. An NPC with a <span class="bang">!</span> over their head has one for you.</div>
+                <div class="empty ui-muted" data-if="quests.size + daily.size == 0">No active quests. An NPC with a <span class="bang">!</span> over their head has one for you.</div>
                 <div class="qrow ui-click" data-for="q : quests" data-class-on="q.selected"
                      data-event-click="select(q.slot)">
                     <div class="qicon">
@@ -33,6 +33,14 @@
                     </div>
                     <span class="qname">{{q.name}}</span>
                     <span class="qtimed" data-if="q.timed">Timed</span>
+                </div>
+                <!-- Daily quests from the quest boards ( CDailyQuests ). -->
+                <div class="dhead ui-muted" data-if="daily.size > 0">Daily</div>
+                <div class="qrow ui-click" data-for="d : daily" data-class-on="d.selected"
+                     data-event-click="select_daily(d.key)">
+                    <div class="qicon"></div>
+                    <span class="qname">{{d.name}}</span>
+                    <span class="qtimed" data-if="d.ready">Done</span>
                 </div>
             </div>
 

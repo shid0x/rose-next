@@ -33,6 +33,7 @@ enum CommandId {
     NAV,
     ESCORT,
     CATACOMB,
+    DAILY,
 };
 }
 
@@ -81,6 +82,9 @@ const char* ESCORT_USAGE = "Usage: escort <status|start|stop|skip>";
 const char* CATACOMB_HELP = "Drive the Karkia catacombs' clock: seal in a minute, start the next opening, skip a day, clear a daily pass, raise a fresh boss, show or re-seed the maze.";
 const char* CATACOMB_USAGE = "Usage: catacomb <status|close|open|daily|clock|boss [name|day]|maze|seed [n]|pass [name]>";
 
+const char* DAILY_HELP = "Daily quest boards: today's quests and yours, skip a day, back to the real clock, reload the template file, finish your quests, forget them.";
+const char* DAILY_USAGE = "Usage: daily <status|day|clock|reload|done|forget>";
+
 
 static const std::vector<CommandInfo> commands = {
     {"help", 1, HELP_HELP, HELP_USAGE, CommandContext::Client},
@@ -100,6 +104,7 @@ static const std::vector<CommandInfo> commands = {
     {"nav", 100, NAV_HELP, NAV_USAGE, CommandContext::Server},
     {"escort", 100, ESCORT_HELP, ESCORT_USAGE, CommandContext::Server},
     {"catacomb", 100, CATACOMB_HELP, CATACOMB_USAGE, CommandContext::Server},
+    {"daily", 100, DAILY_HELP, DAILY_USAGE, CommandContext::Server},
 };
 
 } // namespace Rose::Common

@@ -58,6 +58,9 @@ public:
     // CTRL+click summon control
     void Send_cli_SUMMON_CONTROL_MOVE(D3DVECTOR& PosTO);
     void Send_cli_SUMMON_CONTROL_ATTACK(int iClientTarget);
+    /// The daily quest boards: an action on board iBoard's quest iSlot, at the board NPC
+    /// iClientNpc (client index; 0 for an abandon, which needs no board).
+    void Send_cli_DAILY_QUEST(int iAction, int iClientNpc, int iBoard, int iSlot);
 
     void Send_cli_STORE_TRADE_REQ(WORD wNPCObjIDX,
         char cBuyCNT,

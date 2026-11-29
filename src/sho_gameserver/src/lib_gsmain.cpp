@@ -6,6 +6,7 @@
 
 #include "GS_ThreadSQL.h"
 #include "GS_ThreadZONE.h"
+#include "daily_board.h"
 #include "nav/nav_settings.h"
 
 #include "CThreadGUILD.h"
@@ -527,6 +528,10 @@ CLIB_GameSRV::Load_BasicDATA() {
     CheckSTB_Motion();
     CheckSTB_GemITEM();
     CheckSTB_ListPRODUCT();
+
+    // The daily quest boards' templates (after the item tables: it checks its items).
+    // A missing or broken file closes the boards and says why; nothing else depends on it.
+    CDailyBoard::Instance().Load(BASE_DATA_DIR);
 
     return true;
 }

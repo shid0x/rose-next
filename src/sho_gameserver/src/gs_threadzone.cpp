@@ -3,6 +3,7 @@
 #include "LIB_gsMAIN.h"
 
 #include "catacombs.h"
+#include "daily_board.h"
 #include "cerberus_lair.h"
 #include "GS_USER.h"
 #include "GS_ListUSER.h"
@@ -242,6 +243,8 @@ CZoneTHREAD::Execute() {
         CWisdomEscort::Instance().ProcZone(this);
         // the Karkia catacombs: acts in the two crypts and the Desolate Cemetery only
         CCatacombs::Instance().ProcZone(this);
+        // the daily quest boards: midnight re-sends, find quests (once a second)
+        CDailyBoard::Instance().ProcZone(this);
 
         m_NavMeter.EndProc(*this, iTickMOBs);
 

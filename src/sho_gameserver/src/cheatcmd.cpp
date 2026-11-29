@@ -10,6 +10,7 @@
 
 #include "LIB_gsMAIN.h"
 #include "catacombs.h"
+#include "daily_board.h"
 #include "cerberus_lair.h"
 #include "nav/nav_probe.h"
 #include "GS_USER.h"
@@ -318,6 +319,44 @@ catacomb(classUSER* user, CommandInfo info, const std::vector<std::string>& args
     return true;
 }
 
+bool
+daily(classUSER* user, CommandInfo info, const std::vector<std::string>& args) {
+    if (!user) {
+        return false;
+    }
+
+    CDailyBoard& board = CDailyBoard::Instance();
+    const std::string action = args.size() >= 2 ? args[1] : "status";
+    std::string text;
+    if (action == "status") {
+        text = board.GmStatus(user);
+    } else if (action == "day") {
+        text = board.GmDay();
+    } else if (action == "clock") {
+        text = board.GmClock();
+    } else if (action == "reload") {
+        text = board.GmReload();
+    } else if (action == "done") {
+        text = board.GmDone(user);
+    } else if (action == "forget") {
+        text = board.GmForget(user);
+    } else {
+        user->send_server_whisper(info.usage);
+        return false;
+    }
+    // one whisper per line: the status is a line per board
+    size_t from = 0;
+    while (from < text.size()) {
+        size_t to = text.find('\n', from);
+        if (to == std::string::npos)
+            to = text.size();
+        if (to > from)
+            user->send_server_whisper(text.substr(from, to - from));
+        from = to + 1;
+    }
+    return true;
+}
+
 using CommandFunction = std::function<bool(classUSER*, CommandInfo, const std::vector<std::string>&)>;
 static const std::unordered_map<std::string, std::tuple<CommandFunction, CommandInfo>>
     command_registry = {
@@ -335,6 +374,7 @@ static const std::unordered_map<std::string, std::tuple<CommandFunction, Command
         REGISTER_COMMAND(Command::NAV, nav),
         REGISTER_COMMAND(Command::ESCORT, escort),
         REGISTER_COMMAND(Command::CATACOMB, catacomb),
+        REGISTER_COMMAND(Command::DAILY, daily),
     };
 
 char* l_szAbility[] = {"STR",

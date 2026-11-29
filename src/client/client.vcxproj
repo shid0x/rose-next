@@ -399,6 +399,7 @@
     <ClCompile Include="groundtelegraph.cpp" />
     <ClCompile Include="stunfeedback.cpp" />
     <ClCompile Include="zoneobjects.cpp" />
+    <ClCompile Include="dailyquests.cpp" />
     <ClCompile Include="CAvatarState.cpp" />
     <ClCompile Include="CGameOBJ.cpp" />
     <ClCompile Include="CJustModelAVT.cpp" />
@@ -477,6 +478,8 @@
     <ClCompile Include="rmlui\RoseRmlSkillTree.cpp" />
     <ClCompile Include="rmlui\RoseRmlNotifyButtons.cpp" />
     <ClCompile Include="rmlui\RoseRmlZoneTimers.cpp" />
+    <ClCompile Include="rmlui\RoseRmlDailyBoard.cpp" />
+    <ClCompile Include="rmlui\RoseRmlDailyTracker.cpp" />
     <ClCompile Include="rmlui\RoseRmlChat.cpp" />
     <ClCompile Include="rmlui\RoseRmlMessages.cpp" />
     <ClCompile Include="rmlui\RoseRmlChatRoom.cpp" />
@@ -855,6 +858,9 @@
     <ClInclude Include="groundtelegraph.h" />
     <ClInclude Include="stunfeedback.h" />
     <ClInclude Include="zoneobjects.h" />
+    <ClInclude Include="dailyquests.h" />
+    <ClInclude Include="rmlui\RoseRmlDailyBoard.h" />
+    <ClInclude Include="rmlui\RoseRmlDailyTracker.h" />
     <ClInclude Include="CAvatarState.h" />
     <ClInclude Include="CGameOBJ.h" />
     <ClInclude Include="CJustModelAVT.h" />

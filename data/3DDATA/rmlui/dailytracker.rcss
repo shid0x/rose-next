@@ -1,0 +1,51 @@
+/* UI2 daily quest tracker -- LAYOUT ONLY ( colours and materials: rose-theme.rcss,
+   plus the ready state, this panel's own ). Reload in game with /uireload. The C++
+   places the panel under the zone timers or the minimap the first time, until it
+   is moved.
+
+   PERFORMANCE ( see shop.rcss ): a fixed-width window of block rows, no flex. The
+   text changes when a kill counts, at most once a second otherwise. */
+
+#dailytracker {
+    left: 400dp;               /* first frame only: RoseRmlDailyTracker places it */
+    top: 280dp;
+    width: 230dp;
+    padding: 3dp 8dp 4dp 8dp;
+}
+
+.head {
+    font-size: 9dp;
+    font-weight: bold;
+    line-height: 14dp;
+}
+
+.row {
+    margin-top: 3dp;
+}
+.row.unused { display: none; }
+
+.title {
+    font-size: 10dp;
+    font-weight: bold;
+    line-height: 13dp;
+    color: #e8e8e8;
+    white-space: nowrap;
+    overflow: hidden;
+}
+.line {
+    font-size: 10dp;
+    line-height: 13dp;
+    color: #ffd060;
+}
+.row.ready .line { color: #7fdc6a; }
+
+/* The drag handle covers the panel. */
+.grab {
+    position: absolute;
+    left: 0dp;
+    top: 0dp;
+    width: 100%;
+    height: 100%;
+    cursor: move;
+}
+body.locked .grab { cursor: default; }

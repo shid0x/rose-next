@@ -34,6 +34,7 @@
 #include "rose/io/stb.h"
 #include "Misc/GameUtil.h"
 #include "CommandFilter.h"
+#include "dailyquests.h"
 #include "../GameProc/DelayedExp.h"
 #include "CInventory.h"
 #include "system/System_Func.h"
@@ -7266,6 +7267,14 @@ CObjMOB::Check_EVENT(CGameOBJ* pSourOBJ, short nEventIDX) {
         pGameObj = (CGameOBJ*)((CObjCART*)pSourOBJ)->GetParent();
     }
 
+    // A daily quest board has no dialog: the server sends its quests and opens the UI2
+    // board window (CDailyQuests, RoseRmlDailyBoard).
+    if (pGameObj->IsA(OBJ_USER) && this->Get_CharNO() == DAILY_BOARD_NPC) {
+        CDailyQuests::Instance().SetClickedBoard(this->Get_INDEX());
+        g_pNet->Send_cli_DAILY_QUEST(DAILY_CLI_OPEN, this->Get_INDEX(), 0, 0);
+        return true;
+    }
+
     if (pGameObj->IsA(OBJ_USER) && m_nQuestIDX) {
         return g_pEventLIST->Run_EVENT(this->Get_INDEX(), m_nQuestIDX, nEventIDX);
     }
@@ -7577,6 +7586,12 @@ CObjNPC::GetEventValue() {
 
 int
 CObjNPC::Proc() {
+    // a daily quest board: "!" a quest to take, "?" one to turn in here (CDailyQuests)
+    if (this->Get_CharNO() == DAILY_BOARD_NPC && g_pAVATAR && g_pTerrain) {
+        m_nQuestSignal = CDailyQuests::Instance().BoardSignal((short)g_pTerrain->GetZoneNO());
+        return CObjMOB::Proc();
+    }
+
     if (m_nQuestIDX > 0 && g_pAVATAR) {
         DWORD dwNow = g_GameDATA.GetGameTime();
 

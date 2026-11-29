@@ -7,6 +7,8 @@
 #include "RoseRmlOptions.h"
 #include "RoseRmlNotifyButtons.h"
 #include "RoseRmlZoneTimers.h"
+#include "RoseRmlDailyBoard.h"
+#include "RoseRmlDailyTracker.h"
 #include "RoseRmlChat.h"
 #include "RoseRmlLayout.h"
 #include "RoseRmlStatusPanel.h"
@@ -116,6 +118,8 @@ RoseRmlClan g_Clan; ///< UI2: replaces CClanDlg + CClanRegistNotice
 RoseRmlClanOrganize g_ClanOrganize; ///< UI2: replaces CClanOrganizeDlg ( found a clan )
 RoseRmlSkillTree g_SkillTree; ///< UI2: replaces CSkillTreeDlg ( generated from LIST_SKILL )
 RoseRmlNotifyButtons g_NotifyButtons; ///< UI2: the tutorial's notify buttons ( CNotifyButtonDlg )
+RoseRmlDailyTracker g_DailyTracker; ///< UI2: the daily quests held, on screen
+RoseRmlDailyBoard g_DailyBoard; ///< UI2: the daily quest board window ( GSV_DAILY_QUEST )
 RoseRmlZoneTimers g_ZoneTimers; ///< UI2: the zone's countdowns ( CZoneTimers, GSV_ZONE_TIMER )
 RoseRmlChat g_Chat; ///< UI2: replaces CChatDLG + CChatFilterDlg
 bool g_bInitialised = false;
@@ -677,6 +681,8 @@ Initialise(HWND hWnd, void* pD3DDevice, int iWidth, int iHeight) {
     g_SkillTree.Initialise(g_pContext, kAssetDir);
     g_NotifyButtons.Initialise(g_pContext, kAssetDir);
     g_ZoneTimers.Initialise(g_pContext, kAssetDir);
+    g_DailyBoard.Initialise(g_pContext, kAssetDir);
+    g_DailyTracker.Initialise(g_pContext, kAssetDir);
     g_Chat.Initialise(g_pContext, kAssetDir);
     /// Late, so they stack over the windows that ask them.
     g_NumberInput.Initialise(g_pContext, kAssetDir);
@@ -730,6 +736,8 @@ Shutdown() {
     g_SkillTree.Shutdown();
     g_NotifyButtons.Shutdown();
     g_ZoneTimers.Shutdown();
+    g_DailyBoard.Shutdown();
+    g_DailyTracker.Shutdown();
     g_Chat.Shutdown();
     g_NumberInput.Shutdown();
     g_MessageBox.Shutdown();
@@ -837,6 +845,8 @@ Update() {
     UI_TIMED("skilltree", g_SkillTree.Update());
     UI_TIMED("notify", g_NotifyButtons.Update());
     UI_TIMED("timers", g_ZoneTimers.Update());
+    UI_TIMED("dailyboard", g_DailyBoard.Update());
+    UI_TIMED("dailytracker", g_DailyTracker.Update());
     UI_TIMED("chat", g_Chat.Update());
     UI_TIMED("numinput", g_NumberInput.Update());
     UI_TIMED("msgbox", g_MessageBox.Update());

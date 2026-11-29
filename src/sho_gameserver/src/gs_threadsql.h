@@ -3,6 +3,7 @@
 #include "CSqlTHREAD.h"
 
 #include <mutex>
+#include <string>
 #include <vector>
 
 #pragma pack(push, 1)
@@ -73,12 +74,23 @@ private:
     std::vector<tagCatacombSave> m_CatacombSaves;
     void Run_CatacombSaves();
 
+    /// The daily quest boards' records waiting to be written (daily_board.h).
+    struct tagDailySave {
+        DWORD m_dwDBID;
+        int m_iDay, m_iBoard, m_iSlot, m_iState, m_iProgress;
+        std::string m_strID;
+    };
+    std::vector<tagDailySave> m_DailySaves; // under m_csCatacomb
+    void Run_DailySaves();
+
 public:
     GS_CThreadSQL();
 
     /// Queue a catacomb record and wake the thread: it is written at once, not at the
     /// character's next save. iDay < 0 deletes the row (GM `/catacomb pass`).
     void Add_CatacombSave(DWORD dwDBID, int iDay, int iOpening);
+    /// Queue a daily quest record (one quest of one character) and wake the thread.
+    void Add_DailySave(DWORD dwDBID, int iDay, int iBoard, int iSlot, int iState, int iProgress, const std::string& strID);
 
     void Set_EVENT() { m_pEVENT->SetEvent(); }
 

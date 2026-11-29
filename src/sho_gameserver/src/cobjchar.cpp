@@ -6,6 +6,7 @@
 #include "GS_USER.h"
 #include "ZoneLIST.h"
 #include "catacombs.h"
+#include "daily_board.h"
 
 #include "network.h"
 #include "nav/nav_agent.h"
@@ -1715,6 +1716,10 @@ CObjCHAR::Apply_DAMAGE(CObjCHAR* pTarget,
                     pTarget->Do_DeadAI(pMobOWNER, iDamage); // pMobOWNER == NULL일때도 수행되도록...
 
                     if (pMobOWNER) {
+                        // daily quest boards: kill counts (the owner and the party near
+                        // them) and a clan field's clan points
+                        CDailyBoard::Instance().OnMonsterKilled(pMobOWNER, pTarget, this->GetZONE());
+
                         if (NPC_DEAD_EVENT(pTarget->Get_CharNO())) {
                             // Target죽을때 이벤트 있으면 클라이언트에 체크해 봐라 전송...
                             pMobOWNER->Send_gsv_CHECK_NPC_EVENT(pTarget->Get_CharNO());

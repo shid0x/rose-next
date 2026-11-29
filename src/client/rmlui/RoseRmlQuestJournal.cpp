@@ -26,6 +26,8 @@
 #include "../interface/Command/UICommand.h"
 #include "../interface/Dlgs/CMsgBox.h"
 #include "io_quest.h"
+#include "../dailyquests.h"
+#include "../Network/CNetwork.h"
 
 #include "rose/common/log.h"
 
@@ -54,6 +56,7 @@ RoseRmlQuestJournal::RoseRmlQuestJournal():
     m_bOpen(false),
     m_bVisible(false),
     m_iSelectedID(0),
+    m_iSelectedDaily(-1),
     m_iQuestCount(0),
     m_iQuestMax(QUEST_PER_PLAYER),
     m_bHasSelection(false),
@@ -93,6 +96,23 @@ RoseRmlQuestJournal::Initialise(Rml::Context* pContext, const std::string& strAs
     }
     constructor.RegisterArray<std::vector<ItemVM>>();
 
+    if (auto daily = constructor.RegisterStruct<DailyVM>()) {
+        daily.RegisterMember("key", &DailyVM::key);
+        daily.RegisterMember("name", &DailyVM::name);
+        daily.RegisterMember("ready", &DailyVM::ready);
+        daily.RegisterMember("selected", &DailyVM::selected);
+    }
+    constructor.RegisterArray<std::vector<DailyVM>>();
+    constructor.Bind("daily", &m_Daily);
+
+    constructor.BindEventCallback("select_daily",
+        [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& args) {
+            if (args.empty())
+                return;
+            m_iSelectedDaily = args[0].Get<int>();
+            Sample();
+        });
+
     constructor.Bind("quests", &m_Quests);
     constructor.Bind("count", &m_iQuestCount);
     constructor.Bind("max", &m_iQuestMax);
@@ -114,8 +134,9 @@ RoseRmlQuestJournal::Initialise(Rml::Context* pContext, const std::string& strAs
             if (iSlot < 0 || iSlot >= QUEST_PER_PLAYER)
                 return;
             const int iID = g_pAVATAR->m_Quests.m_QUEST[iSlot].GetID();
-            if (iID > 0 && iID != m_iSelectedID) {
+            if (iID > 0 && (iID != m_iSelectedID || m_iSelectedDaily >= 0)) {
                 m_iSelectedID = iID;
+                m_iSelectedDaily = -1;
                 Sample();
             }
         });
@@ -124,6 +145,14 @@ RoseRmlQuestJournal::Initialise(Rml::Context* pContext, const std::string& strAs
     /// ( CQuestDlg IID_BTN_ABANDON ), asked through the UI2 message box.
     constructor.BindEventCallback("abandon",
         [this](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList&) {
+            if (m_iSelectedDaily >= 0) {
+                // a daily quest: its progress is lost, and it can be taken again today
+                const CDailyQuests::Quest* pQ =
+                    CDailyQuests::Instance().Find(m_iSelectedDaily / 16, m_iSelectedDaily % 16);
+                if (pQ && pQ->Held())
+                    g_pNet->Send_cli_DAILY_QUEST(DAILY_CLI_ABANDON, 0, pQ->board, pQ->slot);
+                return;
+            }
             const int iSlot = SelectedSlot();
             if (iSlot < 0 || !m_bCanAbandon)
                 return;
@@ -211,14 +240,23 @@ RoseRmlQuestJournal::Sample() {
     if (pAvatar == NULL)
         return;
 
-    /// The selection survives a quest being added or removed. When it is gone
-    /// ( completed, abandoned ), the last quest in the list is selected, as the
-    /// classic dialog did.
-    if (SelectedSlot() < 0) {
+    /// The selection survives a quest being added or removed. With none ( first
+    /// open, the quest completed or abandoned ) the first quest in the list is
+    /// selected: a regular quest, else the first daily one (the user, 2026-11-29;
+    /// the classic dialog took the last).
+    if (m_iSelectedDaily < 0 && SelectedSlot() < 0) {
         m_iSelectedID = 0;
-        for (int i = 0; i < QUEST_PER_PLAYER; ++i) {
+        for (int i = 0; i < QUEST_PER_PLAYER && m_iSelectedID == 0; ++i) {
             if (pAvatar->m_Quests.m_QUEST[i].GetID() > 0)
                 m_iSelectedID = pAvatar->m_Quests.m_QUEST[i].GetID();
+        }
+        if (m_iSelectedID == 0) {
+            for (const CDailyQuests::Quest& q: CDailyQuests::Instance().Quests()) {
+                if (q.Held()) {
+                    m_iSelectedDaily = q.board * 16 + q.slot;
+                    break;
+                }
+            }
         }
     }
 
@@ -236,7 +274,7 @@ RoseRmlQuestJournal::Sample() {
         const int iIcon = QUEST_ICON(iID);
         vm.has_icon = iIcon > 0 && RoseRmlIcons::Resolve(IMAGE_RES_STATE_ICON, iIcon, vm.src, vm.rect);
         vm.timed = Quest.GetExpirationTIME() != 0;
-        vm.selected = (iID == m_iSelectedID);
+        vm.selected = (iID == m_iSelectedID && m_iSelectedDaily < 0);
         quests.push_back(vm);
     }
     if (quests != m_Quests) {
@@ -247,6 +285,11 @@ RoseRmlQuestJournal::Sample() {
         m_iQuestCount = (int)m_Quests.size();
         m_Model.DirtyVariable("count");
     }
+
+    /// --- the daily quests ( and the detail, when one is selected ) ----------------
+    SampleDaily();
+    if (m_iSelectedDaily >= 0)
+        return;
 
     /// --- the selected quest -------------------------------------------------------
     const int iSlot = SelectedSlot();
@@ -334,6 +377,82 @@ RoseRmlQuestJournal::Sample() {
     const bool bCanAbandon = !g_itMGR.IsDlgOpened(DLG_TYPE_DIALOG);
     if (bCanAbandon != m_bCanAbandon) {
         m_bCanAbandon = bCanAbandon;
+        m_Model.DirtyVariable("can_abandon");
+    }
+}
+
+void
+RoseRmlQuestJournal::SampleDaily() {
+    CDailyQuests& daily = CDailyQuests::Instance();
+
+    std::vector<DailyVM> rows;
+    bool bSelectedHeld = false;
+    for (const CDailyQuests::Quest& q: daily.Quests()) {
+        if (!q.Held())
+            continue;
+        DailyVM vm;
+        vm.key = q.board * 16 + q.slot;
+        vm.name = RoseRmlText::FromGame(q.title.c_str());
+        vm.ready = q.state == DAILY_STATE_READY || daily.CarriesEnough(q);
+        vm.selected = vm.key == m_iSelectedDaily;
+        bSelectedHeld = bSelectedHeld || vm.selected;
+        rows.push_back(vm);
+    }
+    if (rows != m_Daily) {
+        m_Daily.swap(rows);
+        m_Model.DirtyVariable("daily");
+    }
+    if (m_iSelectedDaily >= 0 && !bSelectedHeld) {
+        // turned in or abandoned: back to the regular quests
+        m_iSelectedDaily = -1;
+        return;
+    }
+    if (m_iSelectedDaily < 0)
+        return;
+
+    const CDailyQuests::Quest* pQ = daily.Find(m_iSelectedDaily / 16, m_iSelectedDaily % 16);
+    if (!pQ)
+        return;
+    Rml::String strName = RoseRmlText::FromGame(pQ->title.c_str());
+    // one paragraph: the description is bound as text, where a line break is a space
+    std::string desc = daily.Objective(*pQ) + ". Progress: " + daily.Progress(*pQ) + ". " + pQ->text;
+    if (pQ->boardZone > 0)
+        desc += std::string(" Daily quest: turn it in at the quest board of ") + ZONE_NAME(pQ->boardZone)
+            + " before midnight (server time).";
+    Rml::String strDesc = RoseRmlText::FromGame(desc.c_str());
+
+    std::vector<ItemVM> items(QUEST_ITEM_PER_QUEST);
+    for (int i = 0; i < QUEST_ITEM_PER_QUEST; ++i) {
+        items[i].index = i;
+        items[i].filled = false;
+        items[i].count = 0;
+    }
+    if (!m_bHasSelection) {
+        m_bHasSelection = true;
+        m_Model.DirtyVariable("has_sel");
+    }
+    if (strName != m_strName) {
+        m_strName.swap(strName);
+        m_Model.DirtyVariable("name");
+    }
+    if (strDesc != m_strDesc) {
+        m_strDesc.swap(strDesc);
+        m_Model.DirtyVariable("desc");
+    }
+    if (m_bTimed) {
+        m_bTimed = false;
+        m_Model.DirtyVariable("timed");
+    }
+    if (items != m_Items) {
+        m_Items.swap(items);
+        m_Model.DirtyVariable("items");
+    }
+    if (m_bHasItems) {
+        m_bHasItems = false;
+        m_Model.DirtyVariable("has_items");
+    }
+    if (!m_bCanAbandon) {
+        m_bCanAbandon = true;
         m_Model.DirtyVariable("can_abandon");
     }
 }

@@ -435,6 +435,19 @@ using namespace Rose::Common;
 // an alert wears the colour of the shape it is about.
 #define GSV_ZONE_ALERT 0x07f5
 
+// Daily quest boards (2026-11-28, doc/daily-quest-board.md): a board NPC (LIST_NPC row
+// DAILY_BOARD_NPC) in each capital offers 3-4 quests a day, rolled by the server from its
+// own template file (data/SERVER/DAILY_QUESTS.JSON, never shipped), not QSD. The server
+// counts progress and pays; the client only shows. One id both ways, as CLI_SUMMON_CMD.
+//   client -> server: cli_DAILY_QUEST, an action (open a board, accept, turn in, abandon).
+//   server -> client: gsv_DAILY_QUEST, one record per packet (m_btMode): RESET forgets
+//   everything (login, midnight), QUEST is one of today's quests with this player's state
+//   and its texts after the header, STATE updates a quest's state and progress, OPEN opens
+//   a board's window once its quests are known, NOTICE is a line to show (the text after the
+//   header).
+#define CLI_DAILY_QUEST 0x07f6
+#define GSV_DAILY_QUEST 0x07f6
+
 struct cli_CHECK_AUTH: public t_PACKETHEADER {};
 
 struct srv_CHECK_AUTH: public t_PACKETHEADER {
@@ -1229,6 +1242,68 @@ struct gsv_ZONE_TIMER: public t_PACKETHEADER {
     BYTE m_btID;
     int m_iSeconds; // left to run; 0 removes the timer
     // char szLabel[] follows, NUL-terminated
+};
+
+// Daily quest boards (CLI_DAILY_QUEST / GSV_DAILY_QUEST).
+#define DAILY_BOARD_NPC 1800 // LIST_NPC row of the board (scripts/import-quest-board.py)
+#define DAILY_BOARD_TALK_CM 1200 // how near the board a player must stand
+
+#define DAILY_CLI_OPEN 0 // m_wNpcIDX: the board clicked
+#define DAILY_CLI_ACCEPT 1 // m_wNpcIDX, m_btBoard, m_btSlot
+#define DAILY_CLI_TURN_IN 2 // m_wNpcIDX, m_btBoard, m_btSlot
+#define DAILY_CLI_ABANDON 3 // m_btBoard, m_btSlot (anywhere)
+struct cli_DAILY_QUEST: public t_PACKETHEADER {
+    BYTE m_btAction;
+    WORD m_wNpcIDX; // server object index of the board NPC
+    BYTE m_btBoard;
+    BYTE m_btSlot;
+};
+
+#define DAILY_GSV_RESET 0 // forget every daily quest; m_iDay, m_iResetSeconds
+#define DAILY_GSV_QUEST 1 // a quest of today, all fields; texts follow
+#define DAILY_GSV_STATE 2 // m_btBoard, m_btSlot, m_btState, m_wProgress
+#define DAILY_GSV_OPEN 3 // open board m_btBoard's window
+#define DAILY_GSV_NOTICE 4 // a message (text follows); m_btState: 0 info, 1 refusal
+#define DAILY_GSV_RECEIVED 5 // what a package box gave (any class-322 box, satchels included):
+                             // m_wCount x tagDAILY_RECEIVED follow; m_nTarget = the box's item no
+struct tagDAILY_RECEIVED {
+    short m_nType;
+    short m_nNo;
+    unsigned int m_uiQuantity;
+};
+
+#define DAILY_KIND_KILL 0 // kill m_wCount of LIST_NPC m_nTarget
+#define DAILY_KIND_BOSS 1 // kill LIST_NPC m_nTarget (a boss) m_wCount times
+#define DAILY_KIND_BRING 2 // bring m_wCount of item m_nTargetType:m_nTarget to the board
+#define DAILY_KIND_FIND 3 // reach the place named in the texts, in zone m_nZoneNO
+#define DAILY_KIND_PVP 4 // defeat m_wCount players in PvP zones
+#define DAILY_KIND_CLAN 5 // earn m_wCount clan points (monster kills in clan fields)
+
+#define DAILY_STATE_OFFERED 0 // on the board, not taken
+#define DAILY_STATE_TAKEN 1
+#define DAILY_STATE_READY 2 // objective met: turn it in at its board
+#define DAILY_STATE_DONE 3 // turned in today
+
+struct gsv_DAILY_QUEST: public t_PACKETHEADER {
+    BYTE m_btMode;
+    BYTE m_btBoard; // index of the board (0..), the order of the template file's boards
+    BYTE m_btSlot; // the quest's place on its board (0..3)
+    BYTE m_btKind;
+    BYTE m_btState;
+    WORD m_wProgress;
+    WORD m_wCount;
+    short m_nZoneNO; // the board's zone (OPEN, RESET: 0), or the quest's zone (QUEST; 0 = any)
+    short m_nTargetType; // BRING: item type
+    short m_nTarget; // KILL / BOSS: LIST_NPC row; BRING: item number
+    short m_nLevel; // the level the quest is written for (0 = the player's own)
+    int m_iDay; // the server's local calendar day
+    int m_iResetSeconds; // RESET: seconds until midnight, server time
+    int m_iZuly;
+    __int64 m_i64Exp;
+    short m_nClanPoints;
+    short m_nSatchelNo; // LIST_USEITEM row of the satchel (item type 10); 0 = none
+    short m_nBoardZone; // QUEST: the zone of the quest's board (where it is turned in)
+    // QUEST: char szTitle[], char szText[] follow, NUL-terminated. NOTICE: char szText[].
 };
 
 // 자신의 현재 경험치를 갱신한다.
@@ -3037,6 +3112,8 @@ struct t_PACKET {
         gsv_ZONE_WARN m_gsv_ZONE_WARN;
         gsv_MOB_BLINK m_gsv_MOB_BLINK;
         gsv_ZONE_ALERT m_gsv_ZONE_ALERT;
+        cli_DAILY_QUEST m_cli_DAILY_QUEST;
+        gsv_DAILY_QUEST m_gsv_DAILY_QUEST;
         // gsv_SUMMON_CMD			m_gsv_SUMMON_CMD;
         gsv_PATSTATE_CHANGE m_gsv_PATSTATE_CHANGE;
 

@@ -429,6 +429,17 @@ minimap element up across the context's documents). A zone change forgets every 
 (`CObjectMANAGER::Clear`) and the new zone sends its own after the join reply. The classic
 interface shows nothing and relies on the zone's announcements.
 
+**Daily quest board** (2026-11-28, `RoseRmlDailyBoard`, `dailyboard.rml`): new in UI2, no
+classic twin (the classic interface says so in the chat). Opened by the server's answer to a
+click on a board (`CDailyQuests::TakeOpenRequest`), closed by X or by walking more than 12 m
+from the board; one card per quest (grow-only rows), right column pinned absolute. The
+journal's "Daily" rows read the same cache (`CDailyQuests`, `src/client/dailyquests.*`);
+selecting one shows it in the detail pane, Abandon sends `DAILY_CLI_ABANDON`; with nothing
+selected the journal takes its first quest. `RoseRmlDailyTracker` (`dailytracker.rml`) lists the
+held quests on screen (under the zone timers or the minimap until moved, whole panel the handle). A board's
+"!"/"?" comes from that cache in `CObjNPC::Proc`, not the QSD evaluator.
+`doc/daily-quest-board.md`.
+
 Linear gradients are implemented in the D3D9 backend without a shader, and `border-radius` needs no
 renderer support, so skins need no image files at all. Radial/conic gradients, blurred `box-shadow`
 and `filter` are **not** implemented and will warn or do nothing (`transform` is, see Minimap). Full

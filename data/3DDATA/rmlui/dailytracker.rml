@@ -1,0 +1,25 @@
+<rml>
+<head>
+    <title>Daily Quests</title>
+    <!-- Theme first ( materials, colours, states ), then this panel's layout. -->
+    <link type="text/rcss" href="rose-theme.rcss"/>
+    <link type="text/rcss" href="dailytracker.rcss"/>
+</head>
+<body data-model="dailytracker">
+    <!--
+        UI2 daily quest tracker ( RoseRmlDailyTracker ): the daily quests you
+        hold, each with its progress, green once it can be turned in. Shown only
+        while you hold one. It sits under the zone timers or the minimap until
+        you move it: drag it anywhere, the spot is saved.
+    -->
+    <div id="dailytracker" class="ui-window">
+        <div class="head ui-muted">Daily quests</div>
+        <div class="row" data-for="r : rows" data-class-unused="!r.used" data-class-ready="r.ready">
+            <div class="title">{{r.title}}</div>
+            <div class="line">{{r.line}}</div>
+        </div>
+        <!-- The whole panel is the drag handle: nothing in it is clicked. -->
+        <handle move_target="dailytracker" class="grab"></handle>
+    </div>
+</body>
+</rml>

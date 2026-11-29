@@ -882,6 +882,21 @@ CParty::Send_gsv_CHECK_NPC_EVENT(classUSER* pTryOBJ, short nNpcIDX) {
 
 //-------------------------------------------------------------------------------------------------
 void
+CParty::CollectMembersNear(classUSER* pCenter, std::vector<classUSER*>& out) {
+    this->Lock();
+    for (short nI = 0; nI < this->m_nMemberCNT; nI++) {
+        if (NULL == this->m_pPartyUSERs[nI])
+            continue;
+        classUSER* pMember = this->m_pPartyUSERs[nI]->m_pUSER;
+        if (pMember && pMember->GetZONE() == pCenter->GetZONE()
+            && pCenter->Get_DISTANCE(pMember->m_PosCUR) < PARTY_EXP_SHARED_RANGE)
+            out.push_back(pMember);
+    }
+    this->Unlock();
+}
+
+//-------------------------------------------------------------------------------------------------
+void
 CParty::Set_PartyRULE(BYTE btRULE) {
     short nMinUserLEV = 300;
     short nMaxUserLEV = 0;

@@ -1,0 +1,47 @@
+<rml>
+<head>
+    <title>Quest Board</title>
+    <!-- Theme first ( materials, colours, states ), then this window's layout. -->
+    <link type="text/rcss" href="rose-theme.rcss"/>
+    <link type="text/rcss" href="dailyboard.rcss"/>
+</head>
+<body data-model="dailyboard">
+    <!--
+        UI2 daily quest board ( RoseRmlDailyBoard, roadmap 2.1 ). Opened when the
+        server answers a click on a quest board; closes with X or by walking away.
+
+        One card per quest of the day: its kind, title, objective and story on the
+        left; the level, the rewards and the one button on the right. The server
+        decides every refusal and says why in the chat.
+    -->
+    <div id="dailyboard" class="ui-window">
+        <handle move_target="dailyboard" class="ui-titlebar">
+            <span class="ui-title">{{title}}</span>
+            <span class="ui-close" data-event-click="close()">X</span>
+        </handle>
+
+        <div class="sub ui-muted">{{reset}}. Each quest can be done once a day; what is not turned in by midnight is lost.</div>
+
+        <div class="list ui-well">
+            <div class="empty ui-muted" data-if="count == 0">This board has nothing today.</div>
+            <div class="card" data-for="q : quests" data-class-unused="!q.used" data-class-done="q.done">
+                <div class="left">
+                    <div class="head"><span class="tag" data-class-k-boss="q.kind_class == 'k-boss'" data-class-k-gather="q.kind_class == 'k-gather'" data-class-k-explore="q.kind_class == 'k-explore'" data-class-k-pvp="q.kind_class == 'k-pvp'" data-class-k-clan="q.kind_class == 'k-clan'">{{q.kind}}</span><span class="qtitle">{{q.title}}</span></div>
+                    <div class="objective">{{q.objective}}</div>
+                    <div class="story">{{q.text}}</div>
+                </div>
+                <div class="right">
+                    <div class="lvl ui-muted">{{q.level}}</div>
+                    <div class="rw" data-if="q.exp != ''">{{q.exp}}</div>
+                    <div class="rw" data-if="q.zuly != ''">{{q.zuly}}</div>
+                    <div class="rw clan" data-if="q.clan != ''">{{q.clan}}</div>
+                    <div class="rw satchel" data-if="q.satchel != ''">{{q.satchel}}</div>
+                    <div class="status" data-if="q.status != ''">{{q.status}}</div>
+                    <span class="ui-btn act" data-if="q.can_accept" data-event-click="accept(q.slot)">Accept</span>
+                    <span class="ui-btn act turnin" data-if="q.can_turn_in" data-event-click="turnin(q.slot)">Turn in</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</rml>

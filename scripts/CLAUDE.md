@@ -181,6 +181,13 @@ Our `data/` is a translated iROSE dump with gaps; the reference dumps in `C:\Use
   character with the row's per-level HP value (259, not 259 x level) under a recomputed max, so the
   bar read near zero on a full-health monster until the next hit (trace: `visible 259 -> hp 47915`).
   The swap itself is abrupt (model deleted and recreated, no effect); cosmetic, left as is.
+- `scripts/daily-quest-pool.py` (2026-11-28) — **the daily quest boards' pool**: writes the
+  server-only `data/SERVER/DAILY_QUESTS.JSON` (boards, bands, reward rules, ~226 quest
+  templates generated from the maps: each zone's top two plain monsters, its bosses, the
+  materials its map table names, its field NPCs) and the eight Daily Satchels (LIST_USEITEM
+  1114-1121, class 322, packages 9001-9008, rolled by the server when opened). `pack.ps1`
+  excludes `SERVER/**`. Re-run after a zone import, then `/daily reload`. The board NPC itself
+  is `scripts/import-quest-board.py` (row 1800). `doc/daily-quest-board.md`.
 - `scripts/fix-ai-say-lines.py` (2026-11-25) — **AI lines that say placeholder text**. A "say"
   (AIACT02, record type 0x03) or "shout" (AIACT28, 0x1d) names a row of `3DDATA/AI/AI_S.STB`
   (iStrID = row + 1), unchecked; rows 86-88 are the AI editor's own shout-kind labels, so the

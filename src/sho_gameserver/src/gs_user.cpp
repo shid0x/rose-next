@@ -6,6 +6,7 @@
 #include "CThreadGUILD.h"
 #include "catacombs.h"
 #include "cerberus_lair.h"
+#include "daily_board.h"
 #include "Calculation.h"
 #include "DEF_STB.h"
 #include "GS_ListUSER.h"
@@ -399,6 +400,9 @@ classUSER::AddClanSCORE(int iScore) {
     if (this->GetClanID()) {
         // 현재 클랜 점수 조정 & db에 기록 & WS로 전송->모든 클랜원에게 통보
         this->Send_gsv_ADJ_CLAN_VAR(CLVAR_ADD_SCORE, iScore);
+        // every source of clan points funnels here: the daily clan quest counts them
+        if (iScore > 0)
+            CDailyBoard::Instance().OnClanPointsEarned(this, iScore);
     }
 }
 
@@ -877,6 +881,15 @@ classUSER::Add_EXP(__int64 iGetExp, bool bApplyStamina, WORD wFromObjIDX) {
  */
 bool
 classUSER::Dead(CObjCHAR* pKiller) {
+    // daily quest boards: a player defeated by another player (or that player's summon)
+    // in a PvP zone counts for the winner's PvP quest
+    if (pKiller && this->GetZONE() && this->GetZONE()->pvp_state != Rose::Common::PvpState::NoPvp
+        && this->GetZONE()->pvp_state != Rose::Common::PvpState::ClanZone) {
+        CObjCHAR* pWinner = (CObjCHAR*)(pKiller->Get_CALLER());
+        if (pWinner && pWinner != this && pWinner->IsUSER())
+            CDailyBoard::Instance().OnPlayerKilled((classUSER*)pWinner, this);
+    }
+
     if (this->GetZONE()->GetGlobalFLAG() & ZONE_FLAG_PK_ALLOWED) {
         // 현재 존이 PK 설정되어 있으면...
         CObjCHAR* pKillerOBJ = (CObjCHAR*)(pKiller->Get_CALLER());
@@ -1162,6 +1175,24 @@ bool
 classUSER::Use_PackageITEM(tagITEM* pITEM, short nInventoryIDX) {
     const short package_id = USEITEM_ADD_DATA_VALUE(pITEM->m_nItemNo);
     const UseItemPackage* package = FindUseItemPackage(package_id);
+
+    // A daily quest satchel: its contents are rolled now, from the template file's pool
+    // (CDailyBoard::RollSatchel), then opened like any package.
+    UseItemPackage rolled;
+    {
+        std::vector<CDailyBoard::Reward> rewards;
+        if (CDailyBoard::Instance().RollSatchel(package_id, rewards)) {
+            rolled.package_id = package_id;
+            rolled.reward_count = 0;
+            for (const CDailyBoard::Reward& r: rewards) {
+                if (rolled.reward_count >= kMaxPackageRewards)
+                    break;
+                rolled.rewards[rolled.reward_count++] = Reward(r.type, r.no, r.quantity);
+            }
+            package = &rolled;
+        }
+    }
+
     if (!package || package->reward_count == 0) {
         LOG_WARN("Unknown use item package id {} for use item {}",
             static_cast<int>(package_id),
@@ -1216,6 +1247,7 @@ classUSER::Use_PackageITEM(tagITEM* pITEM, short nInventoryIDX) {
     pCPacket->m_gsv_SET_INV_ONLY.m_sInvITEM[item_count].m_ITEM =
         this->m_Inventory.m_ItemLIST[nInventoryIDX];
 
+    std::vector<tagDAILY_RECEIVED> got; // what the player is told they received
     for (BYTE i = 0; i < package->reward_count; ++i) {
         const PackageReward& reward = package->rewards[i];
 
@@ -1238,12 +1270,30 @@ classUSER::Use_PackageITEM(tagITEM* pITEM, short nInventoryIDX) {
             this->m_Inventory.m_ItemLIST[reward_slot];
 
         this->Check_ItemEventMSG(reward_item);
+        got.push_back({(short)reward.item_type, reward.item_no, reward.quantity});
     }
 
     pCPacket->m_HEADER.m_nSize = sizeof(gsv_SET_INV_ONLY)
         + pCPacket->m_gsv_SET_INV_ONLY.m_btItemCNT * sizeof(tag_SET_INVITEM);
     this->SendPacket(pCPacket);
     Packet_ReleaseNUnlock(pCPacket);
+
+    // what the box gave, for the client's chat line and item popup (after the bag update,
+    // on the same socket, so the items are in the bag when it is shown)
+    if (!got.empty()) {
+        classPACKET* pGot = Packet_AllocNLock();
+        if (pGot) {
+            ::ZeroMemory(&pGot->m_gsv_DAILY_QUEST, sizeof(gsv_DAILY_QUEST));
+            pGot->m_HEADER.m_wType = GSV_DAILY_QUEST;
+            pGot->m_gsv_DAILY_QUEST.m_btMode = DAILY_GSV_RECEIVED;
+            pGot->m_gsv_DAILY_QUEST.m_wCount = (WORD)got.size();
+            pGot->m_gsv_DAILY_QUEST.m_nTarget = used_item.m_nItemNo;
+            ::CopyMemory((BYTE*)pGot + sizeof(gsv_DAILY_QUEST), got.data(), got.size() * sizeof(tagDAILY_RECEIVED));
+            pGot->m_HEADER.m_nSize = (short)(sizeof(gsv_DAILY_QUEST) + got.size() * sizeof(tagDAILY_RECEIVED));
+            this->SendPacket(pGot);
+            Packet_ReleaseNUnlock(pGot);
+        }
+    }
 
     return true;
 }
@@ -1711,6 +1761,10 @@ classUSER::Send_gsv_INVENTORYnQUEST_DATA(void) {
         Packet_ReleaseNUnlock(pCPacket);
     }
 #endif
+
+    // today's quest boards, with this player's state (login only: midnight re-sends them
+    // from CDailyBoard::ProcZone)
+    CDailyBoard::Instance().SendAll(this);
 
     return true;
 }
@@ -8289,6 +8343,9 @@ classUSER::Proc_ZonePACKET(t_PACKET* pPacket) {
 
         case CLI_SUMMON_CONTROL:
             return Recv_cli_SUMMON_CONTROL(pPacket);
+
+        case CLI_DAILY_QUEST:
+            return CDailyBoard::Instance().Recv_cli_DAILY_QUEST(this, pPacket);
 
             /*
         case CLI_ADD_QUEST :

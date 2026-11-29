@@ -350,6 +350,16 @@ shape to stand in, amber otherwise). The sender picks who is told: the Karkia ca
 (`Alert()` in `catacombs.cpp`) tell the players in the boss room, for the soaks and the
 moves with one safe place. Short and imperative, in capitals. Client and server ship together.
 
+### Daily Quest Boards (2026-11-28)
+
+A board NPC (LIST_NPC 1800) in five towns offers 3-4 quests a day (kill, boss, bring,
+find, PvP, clan), rolled by the server from `data/SERVER/DAILY_QUESTS.JSON` (written by
+`scripts/daily-quest-pool.py`, never shipped) -- not QSD: the server counts and pays, and
+`GSV_DAILY_QUEST` (0x07f6) carries everything the client shows (UI2 only:
+`RoseRmlDailyBoard`, the journal's "Daily" list). Monster kills in a clan field pay clan
+points. Table `daily_quest` (migration 0007); GM `/daily`. Design, hooks and tuning:
+[doc/daily-quest-board.md](doc/daily-quest-board.md). Client, server and data ship together.
+
 ### NPC Dialog Quest Options (.CON QEX1 Appendix)
 NPC conversations are `.CON` files (`data/3DDATA/EVENT/`) whose logic is compiled Lua 4 **bytecode** — new functions can't be merged into the blob (Lua 4.0.1 rejects multi-chunk buffers). Our extension: an optional appendix after the Lua tail (`b"QEX1"; i32 len; XOR'd Lua source`) that the client (`cevent.cpp`, `QEX_APPENDIX_MAGIC`) executes into the same `lua_State` via a second `Do_Buffer`. The quest editor uses it to append quest options to an NPC's existing dialog without replacing it (`quest-editor con-append`, or the wizard's append radio). Codec + gotchas (main-blob XOR key depends on file size; menu-0 append ordering) live in `src/tools/quest-editor/src/convo.rs` and the tool's `PROGRESS.md`. `.CON` files are client-only — the server never reads them; quest authority stays in QSD triggers. Appended `.CON`s require the QEX1-aware client: ship client + data together.
 

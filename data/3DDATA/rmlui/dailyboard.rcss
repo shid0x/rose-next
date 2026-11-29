@@ -1,0 +1,114 @@
+/* UI2 daily quest board -- LAYOUT ONLY ( colours and materials: rose-theme.rcss,
+   plus the kind tags, this window's own states ). Reload in game with /uireload.
+
+   PERFORMANCE ( see shop.rcss ): a fixed-width window; each card is a block
+   with its right column pinned absolute ( a float would drop below the text ),
+   no nested auto-sized flex. Rows are never removed, only hidden. */
+
+#dailyboard {
+    left: 320dp;
+    top: 120dp;
+    width: 560dp;
+}
+
+.sub {
+    padding: 2dp 4dp 6dp 4dp;
+    font-size: 10dp;
+    line-height: 14dp;
+}
+
+.list {
+    height: 430dp;
+    padding: 4dp;
+    overflow-y: auto;
+}
+.empty {
+    padding: 16dp 8dp;
+    font-size: 11dp;
+}
+
+/* --- a quest ------------------------------------------------------------------ */
+.card {
+    position: relative;
+    min-height: 92dp;
+    margin-bottom: 5dp;
+    padding: 7dp 8dp;
+    border: 1dp #ffffff18;
+    border-radius: 4dp;
+    background-color: #ffffff08;
+}
+.card.unused { display: none; }
+.card.done { background-color: #00000040; }
+.card.done .qtitle,
+.card.done .objective,
+.card.done .story { color: #7a7a7a; }
+
+.left { margin-right: 150dp; }
+
+.head { line-height: 18dp; }
+.tag {
+    display: inline-block;
+    margin-right: 6dp;
+    padding: 0dp 5dp;
+    font-size: 9dp;
+    font-weight: bold;
+    line-height: 15dp;
+    color: #ffffff;
+    border-radius: 3dp;
+    background-color: #7a5a20ff;   /* Hunt */
+}
+.tag.k-boss    { background-color: #8a1a10ff; }
+.tag.k-gather  { background-color: #3f6a26ff; }
+.tag.k-explore { background-color: #1f5a7aff; }
+.tag.k-pvp     { background-color: #6a2a8aff; }
+.tag.k-clan    { background-color: #2a4a9aff; }
+
+.qtitle {
+    font-size: 12dp;
+    font-weight: bold;
+    color: #f0f0f0;
+    font-effect: shadow(1px 1px #000000c0);
+}
+.objective {
+    margin-top: 4dp;
+    font-size: 11dp;
+    line-height: 15dp;
+    color: #ffd060;
+}
+.story {
+    margin-top: 4dp;
+    font-size: 10dp;
+    line-height: 14dp;
+    color: #c8c8c8;
+}
+
+/* --- level, rewards, the button --------------------------------------------- */
+.right {
+    position: absolute;
+    right: 8dp;
+    top: 7dp;
+    width: 140dp;
+    text-align: right;
+}
+.lvl { font-size: 10dp; line-height: 14dp; }
+.rw {
+    font-size: 10dp;
+    line-height: 14dp;
+    color: #e0e0e0;
+}
+.rw.clan { color: #8ab0ff; }
+.rw.satchel { color: #ffb060; }
+.status {
+    margin-top: 3dp;
+    font-size: 10dp;
+    font-weight: bold;
+    line-height: 14dp;
+    color: #ffffff;
+}
+.act {
+    display: inline-block;
+    margin-top: 5dp;
+    box-sizing: border-box;
+    width: 80dp;
+    text-align: center;
+}

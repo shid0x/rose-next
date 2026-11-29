@@ -530,6 +530,9 @@
     <ClCompile Include="zoneobjects.cpp">
       <Filter>Source Files\OBJECT</Filter>
     </ClCompile>
+    <ClCompile Include="dailyquests.cpp">
+      <Filter>Source Files\OBJECT</Filter>
+    </ClCompile>
     <ClCompile Include="CJustModelAVT.cpp">
       <Filter>Source Files\OBJECT</Filter>
     </ClCompile>
@@ -1718,6 +1721,9 @@
       <Filter>Source Files\OBJECT</Filter>
     </ClInclude>
     <ClInclude Include="zoneobjects.h">
+      <Filter>Source Files\OBJECT</Filter>
+    </ClInclude>
+    <ClInclude Include="dailyquests.h">
       <Filter>Source Files\OBJECT</Filter>
     </ClInclude>
     <ClInclude Include="CObjCART.h">

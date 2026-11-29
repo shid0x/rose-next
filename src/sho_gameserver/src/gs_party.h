@@ -9,6 +9,8 @@
 #include "CDataPOOL.h"
 #include "classSYNCOBJ.h"
 
+#include <vector>
+
 #define __USE_ARRAY_PARTY_USER
 
 //#define	MAX_PARTY_MEMBERS		7
@@ -137,6 +139,9 @@ public:
     bool SendToPartyMembersExceptME(classUSER* pSender, classPACKET* pCPacket);
     bool SendPartyLEVnEXP(classUSER* pUSER, BYTE bitLevelUP = 0);
     bool Send_gsv_CHECK_NPC_EVENT(classUSER* pUSER, short nNpcIDX);
+    /// The members in pCenter's zone within the kill's EXP share range of it (pCenter
+    /// included when it is a member): who a kill counts for (CDailyBoard).
+    void CollectMembersNear(classUSER* pCenter, std::vector<classUSER*>& out);
 
     void Set_PartyRULE(BYTE btRULE);
     void Warp_USERS(int iZoneNO, tPOINTF& PosGOTO);

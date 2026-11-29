@@ -9,6 +9,7 @@
 #include "../CClientStorage.h"
 #include "../CJustModelAVT.h"
 #include "../zoneobjects.h"
+#include "../dailyquests.h"
 #include "../groundtelegraph.h"
 #include "../CObjCHAR_Collision.h"
 #include "../SqliteDB.h"
@@ -233,6 +234,116 @@ CRecvPACKET::Recv_gsv_ZONE_TIMER() {
     if (nRoom > 0 && memchr(pLabel, 0, nRoom) != NULL)
         label = pLabel;
     CZoneTimers::Instance().Set(head.m_btID, label.c_str(), head.m_iSeconds);
+}
+
+//-------------------------------------------------------------------------------------------------
+/// The daily quest boards (CDailyQuests): one record per packet, texts after the header.
+void
+CRecvPACKET::Recv_gsv_DAILY_QUEST() {
+    const gsv_DAILY_QUEST& head = m_pRecvPacket->m_gsv_DAILY_QUEST;
+    const int nSize = m_pRecvPacket->m_HEADER.m_nSize;
+    if (nSize < (int)sizeof(gsv_DAILY_QUEST))
+        return;
+    // the NUL-terminated strings after the header, as far as they end inside the packet
+    std::vector<std::string> texts;
+    {
+        const char* p = (const char*)m_pRecvPacket + sizeof(gsv_DAILY_QUEST);
+        int nRoom = nSize - (int)sizeof(gsv_DAILY_QUEST);
+        while (nRoom > 0) {
+            const char* pEnd = (const char*)memchr(p, 0, nRoom);
+            if (!pEnd)
+                break;
+            texts.push_back(std::string(p, pEnd));
+            nRoom -= (int)(pEnd - p) + 1;
+            p = pEnd + 1;
+        }
+    }
+
+    CDailyQuests& daily = CDailyQuests::Instance();
+    switch (head.m_btMode) {
+        case DAILY_GSV_RESET:
+            daily.Reset(head.m_iDay, head.m_iResetSeconds);
+            break;
+        case DAILY_GSV_QUEST: {
+            CDailyQuests::Quest q;
+            q.board = head.m_btBoard;
+            q.slot = head.m_btSlot;
+            q.kind = head.m_btKind;
+            q.state = head.m_btState;
+            q.progress = head.m_wProgress;
+            q.count = head.m_wCount;
+            q.zone = head.m_nZoneNO;
+            q.targetType = head.m_nTargetType;
+            q.target = head.m_nTarget;
+            q.level = head.m_nLevel;
+            q.zuly = head.m_iZuly;
+            q.exp = head.m_i64Exp;
+            q.clanPoints = head.m_nClanPoints;
+            q.satchel = head.m_nSatchelNo;
+            q.boardZone = head.m_nBoardZone;
+            if (texts.size() > 0)
+                q.title = texts[0];
+            if (texts.size() > 1)
+                q.text = texts[1];
+            daily.SetQuest(q);
+            break;
+        }
+        case DAILY_GSV_STATE: {
+            // a kill (or clan points) that counted: say so, "Grey Wolf 12 / 25"
+            const CDailyQuests::Quest* pOld = daily.Find(head.m_btBoard, head.m_btSlot);
+            const bool bCounted = pOld && head.m_btState == DAILY_STATE_TAKEN
+                && pOld->state == DAILY_STATE_TAKEN && head.m_wProgress > pOld->progress;
+            daily.SetState(head.m_btBoard, head.m_btSlot, head.m_btState, head.m_wProgress);
+            if (bCounted) {
+                const CDailyQuests::Quest* pQ = daily.Find(head.m_btBoard, head.m_btSlot);
+                if (pQ)
+                    g_itMGR.AppendChatMsg(daily.ProgressLine(*pQ).c_str(), IT_MGR::CHAT_TYPE_QUEST);
+            }
+            break;
+        }
+        case DAILY_GSV_RECEIVED: {
+            // what a package box gave: a chat line, and the UI2 item popup
+            const int nRoom = nSize - (int)sizeof(gsv_DAILY_QUEST);
+            const int nCount = (std::min)((int)head.m_wCount, nRoom / (int)sizeof(tagDAILY_RECEIVED));
+            const tagDAILY_RECEIVED* pGot =
+                (const tagDAILY_RECEIVED*)((const char*)m_pRecvPacket + sizeof(gsv_DAILY_QUEST));
+            std::vector<tagITEM> items;
+            std::string line = "You received: ";
+            for (int i = 0; i < nCount; ++i) {
+                tagITEM item;
+                item.Init(pGot[i].m_nType, pGot[i].m_nNo, pGot[i].m_uiQuantity);
+                if (item.IsEmpty())
+                    continue;
+                const char* pszName = ITEM_NAME(pGot[i].m_nType, pGot[i].m_nNo);
+                if (!items.empty())
+                    line += ", ";
+                line += pszName ? pszName : "?";
+                if (item.IsEnableDupCNT() && pGot[i].m_uiQuantity > 1)
+                    line += CStr::Printf(" x%u", pGot[i].m_uiQuantity);
+                items.push_back(item);
+            }
+            if (items.empty())
+                break;
+            line += ".";
+            g_itMGR.AppendChatMsg(line.c_str(), IT_MGR::CHAT_TYPE_QUESTREWARD);
+            const char* pszBox = ITEM_NAME(ITEM_TYPE_USE, head.m_nTarget);
+            if (RoseUi2::IsActive())
+                RoseRmlUi::ItemsBox(pszBox && *pszBox ? pszBox : "Opened", "You received:", items);
+            break;
+        }
+        case DAILY_GSV_OPEN:
+            daily.RequestOpen(head.m_btBoard, head.m_iResetSeconds);
+            if (!RoseUi2::IsActive())
+                g_itMGR.AppendChatMsg("The quest board is shown with the new interface (UI2): "
+                                      "type /ui2 to switch to it.",
+                    IT_MGR::CHAT_TYPE_SYSTEM);
+            break;
+        case DAILY_GSV_NOTICE:
+            if (!texts.empty())
+                g_itMGR.AppendChatMsg(texts[0].c_str(),
+                    head.m_btState ? IT_MGR::CHAT_TYPE_SYSTEM : IT_MGR::CHAT_TYPE_QUESTREWARD);
+            break;
+    }
 }
 
 //-------------------------------------------------------------------------------------------------
