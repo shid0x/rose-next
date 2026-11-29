@@ -46,14 +46,10 @@ belong to the user are collected in section 12, each with a recommended default.
   between x1.25 and x1.5.
 - **Kill EXP ignores max HP.** `CCal::Get_EXP` divides by max HP, so a monster with x10 HP pays the same
   EXP as a normal kill. Bigger is not worth more unless we make it so.
-- **Real play on the alpha** (server logs, 28 Oct - 7 Nov):
-  - one player online 55% of active minutes, two players 25%;
-  - some zone held two or more players only 30% of the time;
-  - game-server sessions have a median of 13 min, so a random moment is about 45 min from the next
-    restart.
-
-  Whoever kills a vendetta will nearly always be its victim or the victim's party. Restarts, not
-  timers, decide how long a vendetta lives.
+- **How testers play is not measured.** An earlier version of this plan quoted session lengths and a
+  solo share "from the alpha", but those numbers came from the local development server's logs
+  (28 Oct - 7 Nov), not from the alpha server. They describe development sessions and restarts, not
+  testers. Measure on the alpha server before sizing vendetta lifetime or rewards for strangers.
 - **Deaths are not logged anywhere today**, so how often vendettas would appear is a guess, about
   0.5-3 a day at the current activity.
 
