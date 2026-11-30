@@ -292,7 +292,7 @@ The client reads its content from a packed **VFS**: `data.idx` plus `rose.vfs`
 balanced against are available here (the link is updated with each release):
 
 ```
-https://mega.nz/file/tNE1XD6Q#50RN46Ko_y0umdj_YMWlaq7bgVmPpbY03l720Euksf8
+https://mega.nz/file/JYl0EYJR#rVZnCYKCvF1pMov1hMOU6T2m914KgoVzR4r0iMrfCU8
 ```
 
 Place the raw files in [`data/`](data/) (layout in
