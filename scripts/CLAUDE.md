@@ -104,6 +104,14 @@ Our `data/` is a translated iROSE dump with gaps; the reference dumps in `C:\Use
   the lair (only when the page 128 KB past the table was unmapped -- most loads read garbage and went
   on). The engine now clamps and logs once; the script zeroes the slots in `data/` (originals in
   `build/zms-bone-slots/orig/`) and reports, without touching, a bad slot that carries weight.
+- `scripts/fix-zms-bounds.py` (2026-11-30) — **a character's height comes from its meshes' ZMS
+  header boxes, never their vertices** (`load_mesh_minmax` -> `getModelHeight` -> `m_fStature`), and
+  234 character-part meshes (NPC/PAT/AVATAR/WEAPON) shipped headers their vertices escape -- 107
+  too low at the top. The Goblin Guardian (264 cm read as 191) wore its name and HP bar in its
+  antlers. Widens each header to the union with the vertex bounds (never shrinks; only the 24 box
+  bytes change); the box also drives culling and clicking. Run it after importing a model from
+  another dump. `--dry-run`/`--verify`/`--restore`, originals in `build/zms-bounds/`; client-only,
+  re-bake. Map-object meshes (22 such) left alone.
 - `scripts/audit-spawned-npcs.py` (2026-10-12) — **run after any import that touches monsters, NPCs, AI or
   maps**; read-only, two seconds for the whole game. Walks every zone row's REGEN and MOB lumps, follows
   every AI action that spawns or morphs into a monster (Change_CHAR, Create_PET, CallToAttack, Summon,

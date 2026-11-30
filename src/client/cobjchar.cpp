@@ -1144,9 +1144,93 @@ CObjCHAR::DeleteExternalEffect(CEffect* pEffect) {
 void
 CObjCHAR::GetScreenPOS(D3DVECTOR& PosSCR) {
     // 모델의 좌표에 키를 더한 위치를 이름출력 위치로 설정
-    ::worldToScreen(m_PosCUR.x, m_PosCUR.y, GetOverheadZ(), &PosSCR.x, &PosSCR.y, &PosSCR.z);
+    float fOverheadZ = GetOverheadZ();
+    ::worldToScreen(m_PosCUR.x, m_PosCUR.y, fOverheadZ, &PosSCR.x, &PosSCR.y, &PosSCR.z);
+
+    AdjustLabelForModelSize(fOverheadZ, PosSCR);
 
     StabilizeLabelPOS(PosSCR);
+}
+
+/// The anchor is one point above the model's origin, at its full height. Two things
+/// follow from the model having a size around that point (Goblin Guardian's antlers):
+///
+/// - Height on screen. When the camera is lower than the top of a tall monster, the
+///   top of its near side projects higher on screen than the anchor, so horns or a
+///   head in front came up through the name and bar. The label is lifted to where
+///   the top of the near side projects, when that is higher. A camera above the
+///   model's top (every player, most monsters) sees no change.
+/// - Depth. Overhead labels (name, HP bar, bubble, shop sign) are sprites drawn
+///   depth-tested against the scene (init_sprite_state turns z test on). The depth
+///   is taken from the anchor moved toward the camera by the model's size, so the
+///   monster's own body never covers its label while a wall or a hill between the
+///   camera and the monster still does.
+///
+/// x stays the anchor's.
+void
+CObjCHAR::AdjustLabelForModelSize(float fOverheadZ, D3DVECTOR& PosSCR) {
+    /// Stay this far from the eye: the avatar camera's near plane is 1 m.
+    const float kNearMarginCm = 150.0f;
+
+    if (!m_hNodeMODEL || !g_pCamera)
+        return;
+
+    float fEye[3];
+    if (!::getCameraEye(g_pCamera->GetZHANDLE(), fEye))
+        return;
+
+    /// Horizontal half extent of the model's box (cm), floored at half its
+    /// height in case the box is missing or unscaled.
+    float fSize = ::getVisibleRadius(m_hNodeMODEL, 0);
+    if (fSize < m_fStature * 0.5f)
+        fSize = m_fStature * 0.5f;
+    if (fSize <= 0.0f)
+        return;
+
+    float fDX = fEye[0] - m_PosCUR.x;
+    float fDY = fEye[1] - m_PosCUR.y;
+    float fDZ = fEye[2] - fOverheadZ;
+
+    float fX, fY, fZ;
+
+    /// Lift: the top of the near side, at the anchor's height.
+    float fHorz = sqrtf(fDX * fDX + fDY * fDY);
+    if (fDZ < 0.0f && fHorz > kNearMarginCm) {
+        float fReach = fSize;
+        if (fReach > fHorz - kNearMarginCm)
+            fReach = fHorz - kNearMarginCm;
+        float fScale = fReach / fHorz;
+        ::worldToScreen(m_PosCUR.x + fDX * fScale,
+            m_PosCUR.y + fDY * fScale,
+            fOverheadZ,
+            &fX,
+            &fY,
+            &fZ);
+        if (fY < PosSCR.y)
+            PosSCR.y = fY;
+    }
+
+    /// Depth: the anchor pulled toward the eye.
+    float fDist = sqrtf(fDX * fDX + fDY * fDY + fDZ * fDZ);
+    if (fDist <= kNearMarginCm)
+        return;
+
+    float fPull = fSize;
+    if (fPull > fDist - kNearMarginCm)
+        fPull = fDist - kNearMarginCm;
+
+    float fScale = fPull / fDist;
+    ::worldToScreen(m_PosCUR.x + fDX * fScale,
+        m_PosCUR.y + fDY * fScale,
+        fOverheadZ + fDZ * fScale,
+        &fX,
+        &fY,
+        &fZ);
+
+    if (fZ < 0.0f)
+        fZ = 0.0f;
+    if (fZ < PosSCR.z)
+        PosSCR.z = fZ;
 }
 
 /// NPC의 경우 STB에 강제로 높이가 들어가 있으면 그 높이를 사용한다.

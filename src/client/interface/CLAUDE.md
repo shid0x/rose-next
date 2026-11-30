@@ -21,12 +21,41 @@ Names are drawn inside the sprite batch that `CGameStateMain::Render_GameMENU` o
 now `CObjCHAR::GetOverheadZ`, 2026-10-07, which the damage digits share -- they used
 `Get_CurPOS().z + m_fStature`, ignoring col 42 and the model's altitude, and their quad was depth
 tested, so a wide model rising near its full height in front of the origin column buried the
-number in its body; `CDigitEffect` now draws with z test and z write off, like the label). Col 42 is an absolute cm override that ignores `NPC_SCALE`, and it used to
+number in its body; `CDigitEffect` now draws with z test and z write off). Col 42 is an absolute cm override that ignores `NPC_SCALE`, and it used to
 replace the measured height outright, so 26 rows drew their name and bar inside the model: Mega Drake
 (100 cm on an ~885 cm model), Hebarn 4148 (550 vs ~1340), Wolf King, Evil Fairy 2725 (270 at scale
 200), Grandmaster Golem, Deadly Drake, Ikaness Mecha... The other 263 non-zero rows sit *above* the
 bind-pose mesh on purpose -- bees, bats, gargoyles and other flyers hover through animation, which
 `getModelHeight` cannot see -- and are unchanged. A new import needs no col 42 unless it flies.
+
+**Overhead labels are depth-tested against the world; their depth is pulled toward the camera
+(2026-11-30).** Unlike the digits, names, HP bars, bubbles and shop signs are sprites, and every
+sprite batch starts with z test and z write **on** (`init_sprite_state`); the label's depth is the
+z `GetScreenPOS` returns. That is what hides a name behind a wall or a hill -- and it also let the
+monster's *own* parts cover it: the depth was that of the single anchor point above the model's
+origin, so horns, wings or a raised weapon in front of that column at label height were nearer the
+camera and cut through the name and bar (Goblin Guardian's antlers). `CObjCHAR::AdjustLabelForModelSize`
+(from `GetScreenPOS`) does two things with the model's horizontal half extent (`getVisibleRadius`,
+floored at half `m_fStature`, kept 1.5 m off the eye): **depth** from the anchor moved toward the
+camera eye by it, so the model can no longer cover its label while the world still can; and a
+**lift** -- when the camera is lower than the anchor (a tall monster), the top of the model's near
+side projects higher on screen than the anchor, so the label's y is raised to that point. A camera
+above the model's top sees no lift. x is untouched. A label still cut by its own monster means a part
+reaching further than that box (check the radius); one showing through a wall right in front of a
+big monster is the accepted cost.
+
+**A label inside the model's top is usually bad mesh data, not this code.** The height is the
+part meshes' ZMS *header* boxes, which the engine reads instead of the vertices, and 234 retail
+character meshes had headers their vertices escape (the Goblin Guardian: 191 cm read for a 264 cm
+model, so the label sat at 72% of it). `scripts/fix-zms-bounds.py` repairs the data; run its
+`--verify` first when a monster's label sits in its head.
+
+**A mirrored sprite must be a scale, never a rotation** (`CTDrawImpl::DrawRotateY`, same day). The
+right-hand target/grade mark is the left one turned by `3.14f` about Y; 3.14 is not pi, so the
+rotation tilted the sprite in depth by `-x * sin(3.14)` -- up to -0.03 at the far edge of a 19 px
+icon, which in depth-buffer terms is most of the scene. With a tree in front of a targeted monster,
+the tree covered the bar and the left icon but the outer half of the right icon drew over it. A half
+turn is now `D3DXMatrixScaling(-1, 1, 1)`.
 
 ## Cursor Labels (`CCursor`, 2026-11-27)
 

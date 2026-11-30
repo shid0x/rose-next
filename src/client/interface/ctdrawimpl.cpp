@@ -210,8 +210,15 @@ CTDrawImpl::DrawRotateY(float fX,
         return;
     }
 
+    /// A half turn about Y is a mirror in x. Done as a rotation, the caller's
+    /// 3.14 (not pi) tilted the sprite in depth by -x * sin(3.14), up to -0.03 at
+    /// the far edge of a 19 px icon: half of a monster's grade icon then beat the
+    /// tree in front of it. Mirror by scale instead, which leaves z alone.
     D3DXMATRIX matPos, mat;
-    D3DXMatrixRotationY(&mat, fRotateY);
+    if (fabsf(fabsf(fRotateY) - D3DX_PI) < 0.01f)
+        D3DXMatrixScaling(&mat, -1.0f, 1.0f, 1.0f);
+    else
+        D3DXMatrixRotationY(&mat, fRotateY);
     D3DXMatrixTranslation(&matPos, fX, fY, fZ);
     D3DXMatrixMultiply(&mat, &mat, &matPos);
     ::setTransformSprite(mat);

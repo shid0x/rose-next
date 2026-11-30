@@ -963,6 +963,11 @@ public:
     /// World z of the overhead anchor shared by the name label and the damage digits.
     float GetOverheadZ();
 
+    /// Lifts the label to the projected top of the model's near side and pulls its
+    /// depth toward the camera, so the model's own parts never cover its name / HP
+    /// bar (see GetScreenPOS).
+    void AdjustLabelForModelSize(float fOverheadZ, D3DVECTOR& PosSCR);
+
     bool LinkEffectToPOINT(CEffect* pEffect, short nPartIDX, short nPointIDX);
     bool LinkEffectToDUMMY(CEffect* pEffect, short nDummyIDX);
 
