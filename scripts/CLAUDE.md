@@ -194,7 +194,8 @@ Our `data/` is a translated iROSE dump with gaps; the reference dumps in `C:\Use
   templates generated from the maps: each zone's top two plain monsters, its bosses, the
   materials its map table names, its field NPCs) and the eight Daily Satchels (LIST_USEITEM
   1114-1121, class 322, packages 9001-9008, rolled by the server when opened). `pack.ps1`
-  excludes `SERVER/**`. Re-run after a zone import, then `/daily reload`. The board NPC itself
+  excludes `SERVER/**`; the JSON **is tracked in git** (`!data/SERVER/*`) for testers who run
+  a server, so commit it after a run. Re-run after a zone import, then `/daily reload`. The board NPC itself
   is `scripts/import-quest-board.py` (row 1800). `doc/daily-quest-board.md`.
 - `scripts/fix-ai-say-lines.py` (2026-11-25) — **AI lines that say placeholder text**. A "say"
   (AIACT02, record type 0x03) or "shout" (AIACT28, 0x1d) names a row of `3DDATA/AI/AI_S.STB`

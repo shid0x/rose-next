@@ -69,7 +69,7 @@ rolls them, counts progress and pays. Nothing goes through QSD or `.CON` files.
 | server controller | `src/sho_gameserver/src/daily_board.*` (`CDailyBoard`): load, roll, accept / turn in / abandon, counting, rewards, satchel roll, GM |
 | hooks | kill: the kill branch of `CObjCHAR::Apply_DAMAGE`; PvP: `classUSER::Dead`; login: end of `Send_gsv_INVENTORYnQUEST_DATA`; packets: the `CLI_DAILY_QUEST` case; satchels: `Use_PackageITEM`; tick: `CZoneTHREAD::Execute`; party credit: `CParty::CollectMembersNear` |
 | persistence | table `daily_quest` (migration 0007): one row per character and board slot, written at each change by the SQL thread (`Add_DailySave`), read at login (`OnLoaded`; memory wins while the server runs) |
-| templates | `data/SERVER/DAILY_QUESTS.JSON`, server-only (`pack.ps1` excludes `SERVER/**`). Written by `scripts/daily-quest-pool.py`, whose docstring describes the file's shape. `/daily reload` reads it again live |
+| templates | `data/SERVER/DAILY_QUESTS.JSON`, server-only (`pack.ps1` excludes `SERVER/**`). Written by `scripts/daily-quest-pool.py`, whose docstring describes the file's shape. **Tracked in git** (`.gitignore` `!data/SERVER/*`, the only tracked file under `data/` besides UI2's): testers who run a server locally get it with a pull, so commit it after every run of the script. It names LIST_USEITEM satchel rows and LIST_NPC monsters, so it goes with the matching game data. `/daily reload` reads it again live |
 | client model | `src/client/dailyquests.*` (`CDailyQuests`): the day's quests with this player's state. The board window, the journal and the overhead mark all read it |
 | client hooks | `CObjMOB::Check_EVENT` (a click on row 1800 sends OPEN), `CObjNPC::Proc` (the mark), `Recv_gsv_DAILY_QUEST` |
 

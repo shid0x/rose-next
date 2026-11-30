@@ -35,6 +35,10 @@ data/*
 !data/*/
 data/*/*
 !data/*/.gitkeep
+# Server-only data, tracked so testers who run a server locally get it with a pull
+# (the daily quest boards' templates, written by scripts/daily-quest-pool.py).
+# Never baked into the client: scripts/pack.ps1 excludes SERVER/**.
+!data/SERVER/*
 Exes/*
 !Exes/server.toml
 

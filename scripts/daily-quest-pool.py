@@ -10,7 +10,9 @@ Design: doc/daily-quest-board.md. The server half is src/sho_gameserver/src/dail
 What it writes
 --------------
 1. data/SERVER/DAILY_QUESTS.JSON -- read by the game server only (CDailyBoard::Load), never
-   baked into the client: the quests travel in GSV_DAILY_QUEST. Rewritten whole every run;
+   baked into the client: the quests travel in GSV_DAILY_QUEST. **Tracked in git** (the one
+   file under data/ that is, .gitignore `!data/SERVER/*`) so testers who run a server
+   locally get it with a pull: commit it after every run. Rewritten whole every run;
    `/daily reload` in game reads it again without a restart. Its shape:
 
      boards      [{zone, name, monsters_min, monsters_max}] -- index = the board's number
